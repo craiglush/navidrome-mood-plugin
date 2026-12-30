@@ -103,7 +103,7 @@ def _apply_context_boosts(scores, genre, artist, bpm):
                 break
 
     for key in adjusted:
-        if isinstance(adjusted[key], float):
+        if key != "bpm" and isinstance(adjusted[key], float):
             adjusted[key] = round(max(0.0, min(1.0, adjusted[key])), 4)
 
     return adjusted
