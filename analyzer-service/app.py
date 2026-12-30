@@ -27,6 +27,22 @@ MODELS_DIR = os.environ.get("MODELS_DIR", "/app/models")
 _es = None
 
 
+# Column of the positive label in each bundled Discogs-EffNet head.
+# The order is defined in "classes" in the corresponding Essentia model JSON.
+POSITIVE_COLUMN = {
+    "mood_happy": 0,
+    "mood_sad": 1,
+    "mood_relaxed": 1,
+    "mood_aggressive": 0,
+    "mood_party": 1,
+    "danceability": 0,
+}
+
+
+def _positive_probability(key, predictions):
+    return round(float(np.mean(predictions[:, POSITIVE_COLUMN[key]])), 4)
+
+
 def _load_essentia():
     global _es
     if _es is None:
@@ -198,7 +214,7 @@ def analyze_file(req: AnalyzeRequest):
             preds = es.TensorflowPredict2D(
                 graphFilename=model_path, output="model/Softmax"
             )(embeddings)
-            results[key] = round(float(np.mean(preds[:, 1])), 4)
+            results[key] = _positive_probability(key, preds)
         except Exception as e:
             logger.warning(f"{key} failed: {e}")
             results[key] = 0.0
@@ -210,7 +226,7 @@ def analyze_file(req: AnalyzeRequest):
             preds = es.TensorflowPredict2D(
                 graphFilename=dance_path, output="model/Softmax"
             )(embeddings)
-            results["danceability"] = round(float(np.mean(preds[:, 1])), 4)
+            results["danceability"] = _positive_probability("danceability", preds)
         else:
             results["danceability"] = 0.0
     except Exception as e:
